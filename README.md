@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Release Checklist Tool
 
-## Getting Started
+A simple Next.js application to manage software releases and their deployment steps. Built with Next.js (App Router), Tailwind CSS, Drizzle ORM, and Neon PostgreSQL.
 
-First, run the development server:
+## Features
+- **Single-Page Application (SPA)**: Navigation between the releases list and the details view is handled entirely via React state without full page reloads.
+- View a list of all planned, ongoing, and done releases.
+- Create new releases specifying a name, target date, and optional notes.
+- Check and uncheck deployment steps dynamically, affecting the release's overall status.
+- Update additional notes for any release.
+- Delete a release.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Tech Stack
+- **Framework**: Next.js (App Router)
+- **Styling**: Tailwind CSS
+- **Database**: PostgreSQL (Neon Database Serverless)
+- **ORM**: Drizzle ORM
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Clone the repository and install dependencies**
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Configure Environment Variables**
+   Create a `.env` file in the root of the project:
+   ```env
+   DATABASE_URL=postgresql://<user>:<password>@<neon-endpoint>/<dbname>?sslmode=require
+   ```
 
-## Learn More
+3. **Database Migration**
+   Push the schema to your Neon database:
+   ```bash
+   npx drizzle-kit push
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+4. **Start the Development Server**
+   ```bash
+   npm run dev
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. **Open the App**
+   Visit `http://localhost:3000` in your browser.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Database Schema
 
-## Deploy on Vercel
+We have a single table `releases`:
+- `id`: UUID (Primary Key)
+- `name`: Text (Not Null)
+- `date`: Timestamp (Not Null)
+- `info`: Text (Optional)
+- `stepStates`: JSONB (Stores a mapping of step ID to boolean value. Default: `{}`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## API Endpoints
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### `GET /api/releases`
+Fetches a list of all releases, ordered by date descending.
+- **Response**: `200 OK` Array of Release objects.
+
+### `POST /api/releases`
+Creates a new release.
+- **Body**: `{ "name": "v1.0", "date": "2026-05-01", "info": "Initial release" }`
+- **Response**: `201 Created` Returns the created Release object.
+
+### `PATCH /api/releases/:id`
+Updates a release's info or step states.
+- **Body**: `{ "info": "New info" }` OR `{ "stepStates": { "1": true, "2": false } }`
+- **Response**: `200 OK` Returns the updated Release object.
+
+### `DELETE /api/releases/:id`
+Deletes a specific release.
+- **Response**: `200 OK` Returns `{ "success": true }`.
